@@ -414,7 +414,9 @@ function labelTone(job: Job): "ok" | "wait" | "bad" {
 // Released or printed: the bin's work is done here -- also when its labels had
 // gone before and this scan only freed the bin. Waiting outcomes are worth a
 // second scan later; anything the bridge marks as a problem is the shiftleader's.
-const BIN_DONE = new Set(["released", "printed_zebra", "already_released"]);
+// A bin stays with its order until the box is made, so a second scan of one the
+// machine still has ("on_machine") is no fault: there is nothing left to do.
+const BIN_DONE = new Set(["released", "printed_zebra", "already_released", "on_machine"]);
 const BIN_WAIT = new Set(["waiting_for_bins", "label_not_ready", "label_not_arrived", "not_complete"]);
 
 async function runBin(job: Job, zebra = false) {
@@ -523,11 +525,12 @@ function title(job: Job): string {
 	if (job.kind == "bin") {
 		switch (job.state) {
 			case "waiting":
-			case "working": return `${binLabel(job.code)} vrijgeven`;
+			case "working": return `${binLabel(job.code)} naar de machine`;
 			case "done":
 				switch (job.bin?.result) {
 					case "printed_zebra": return "Op de Zebra geprint";
 					case "already_released": return "Bak vrijgegeven";
+					case "on_machine": return "Staat al bij de machine";
 					default: return "Naar de machine";
 				}
 			default: return job.message ?? "";
